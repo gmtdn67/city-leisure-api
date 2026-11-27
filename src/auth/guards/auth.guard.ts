@@ -33,7 +33,7 @@ export class AuthGuard implements CanActivate {
 
     try {
       request['user'] = await this.jwtService.verifyAsync(token, {
-        secret: this.config.get<string>('JWT_ACCESS_SECRET'),
+        secret: this.config.getOrThrow<string>('JWT_SECRET'),
       });
     } catch {
       throw new UnauthorizedException();

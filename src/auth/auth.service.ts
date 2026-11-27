@@ -1,89 +1,55 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
-import { UsersService } from '../users/users.service';
-import { AuthDto } from './dto/auth.dto';
-import { Role } from './decorators/roles.decorators';
+import { PrismaService } from '../prisma/prisma.service';
+import { LoginDto, RegisterDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
-    private usersService: UsersService,
+    private prisma: PrismaService,
     private jwtService: JwtService,
     private config: ConfigService,
   ) {}
 
-  async register(dto: AuthDto) {
-    const existing = await this.usersService.findByEmail(dto.email);
-    if (existing) {
-      throw new BadRequestException('Пользователь с таким email уже существует');
+  async register(dto: RegisterDto) {
+    const exists = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (exists) {
+      throw new ConflictException({
+        code: 'USER_ALREADY_EXISTS',
+        message: 'Пользователь с таким email уже существует',
+      });
     }
 
-    const passwordHash = await bcrypt.hash(dto.passwd, 10);
-    const user = await this.usersService.create(dto.email, passwordHash, Role.Organizer);
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const user = await this.prisma.user.create({
+      data: {
+        email: dto.email,
+        passwordHash,
+        role: dto.role ?? 'organizer',
+      },
+    });
 
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
-    await this.saveRefreshToken(user.id, tokens.refreshToken);
-    return tokens;
+    return this.signToken(user.id, user.email, user.role);
   }
 
-  async login(dto: AuthDto) {
-    const user = await this.usersService.findByEmail(dto.email);
-    if (!user || !(await bcrypt.compare(dto.passwd, user.passwdHash))) {
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new UnauthorizedException('Неверный email или пароль');
     }
-
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
-    await this.saveRefreshToken(user.id, tokens.refreshToken);
-    return tokens;
+    return this.signToken(user.id, user.email, user.role);
   }
 
-  async refreshTokens(userId: number, refreshToken: string) {
-    const user = await this.usersService.findById(userId);
-    if (!user || !user.refreshTokenHash) {
-      throw new ForbiddenException('Доступ запрещён');
-    }
-
-    const isMatch = await bcrypt.compare(refreshToken, user.refreshTokenHash);
-    if (!isMatch) {
-      throw new ForbiddenException('Невалидный refresh-токен');
-    }
-
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
-    await this.saveRefreshToken(user.id, tokens.refreshToken);
-    return tokens;
-  }
-
-  async logout(userId: number) {
-    await this.usersService.updateRefreshToken(userId, null);
-  }
-
-  private async generateTokens(userId: number, email: string, role: Role) {
-    const payload = { sub: userId, email, role };
-
-
-    const [accessToken, refreshToken] = await Promise.all([
-      this.jwtService.signAsync(payload, {
-        secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: this.config.getOrThrow<string>('JWT_ACCESS_EXPIRES') as JwtSignOptions['expiresIn'],
-      }),
-      this.jwtService.signAsync(payload, {
-        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
-        expiresIn: this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES') as JwtSignOptions['expiresIn'],
-      }),
-    ]);
-
-    return { accessToken, refreshToken };
-  }
-
-  private async saveRefreshToken(userId: number, refreshToken: string) {
-    const hash = await bcrypt.hash(refreshToken, 10);
-    await this.usersService.updateRefreshToken(userId, hash);
+  private async signToken(sub: number, email: string, role: string) {
+    const accessToken = await this.jwtService.signAsync(
+      { sub, email, role },
+      {
+        secret: this.config.getOrThrow<string>('JWT_SECRET'),
+        expiresIn: (this.config.get<string>('JWT_EXPIRES') || '1h') as JwtSignOptions['expiresIn'],
+      },
+    );
+    return { accessToken };
   }
 }

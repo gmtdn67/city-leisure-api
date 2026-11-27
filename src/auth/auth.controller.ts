@@ -1,10 +1,11 @@
-import { Body, Controller, Post, Request, Get, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Post, Request, Get, UnauthorizedException, HttpCode, HttpStatus } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
 import { Public } from './decorators/public.decorators';
 import { AuthDto } from './dto/auth.dto';
 import { Role, Roles } from './decorators/roles.decorators';
 import { ConfigService } from '@nestjs/config';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 @Controller('auth')
 export class AuthController {
@@ -16,13 +17,20 @@ export class AuthController {
 
     @Public()
     @Post('register')
+    @ApiOperation({ summary: 'Регистрация пользователя (organizer / moderator)' })
+    @ApiResponse({ status: 201, description: 'JWT access token выдан' })
+    @ApiResponse({ status: 409, description: 'Email уже занят' })
     register(@Body() dto: AuthDto) {
         return this.authService.register(dto)
     }
 
     @Public()
     @Post('login')
-    signIn(@Body() dto: AuthDto) {
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({ summary: 'Вход и получение JWT access token' })
+    @ApiResponse({ status: 200, description: 'Успешный вход' })
+    @ApiResponse({ status: 401, description: 'Неверные учётные данные' })
+    login(@Body() dto: AuthDto) {
         return this.authService.login(dto)
     }
 

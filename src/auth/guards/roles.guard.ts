@@ -1,6 +1,7 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY, Role } from '../decorators/roles.decorators';
+import { ROLES_KEY } from '../decorators/roles.decorators';
+import { Role } from '@prisma/client'
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -14,6 +15,11 @@ export class RolesGuard implements CanActivate {
     if (!requiredRoles) return true;
 
     const { user } = context.switchToHttp().getRequest();
-    return requiredRoles.includes(user?.role);
+
+    if (!user || !requiredRoles.includes(user.role)) {
+        throw new ForbiddenException("Недостаточно прав для выполнения действий")
+    };
+
+    return true
   }
 }
