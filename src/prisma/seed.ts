@@ -1,10 +1,10 @@
-import { Role, PrismaClient, EventStatus } from "@prisma/client";
+import { Role, PrismaClient, EventStatus } from "../../generated/prisma";
 import * as bcrypt from 'bcrypt'
 
 const prisma = new PrismaClient()
 
 async function main() {
-    const passwdHash = await bcrypt.hash(process.env.DB_PASSWORD, 10)
+    const passwdHash = await bcrypt.hash("12345678", 10)
 
     const org1 = await prisma.user.upsert({
         where: { email: 'org1@city.local' },

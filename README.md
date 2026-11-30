@@ -1,98 +1,149 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# City Leisure API — Backend локальной городской афиши
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API сервис городской афиши на **NestJS**, **Prisma ORM** и **PostgreSQL**.  
+Проект демонстрирует работу аутентификации (JWT), разграничение прав доступа по ролям (RBAC), проверку владения ресурсом, валидируемую фильтрацию и конечный автомат состояний карточек событий.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Стек технологий
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Framework:** NestJS (TypeScript)
+- **Database & ORM:** PostgreSQL + Prisma ORM
+- **Auth:** JWT (`@nestjs/jwt`) + `bcrypt` для безопасного хеширования паролей
+- **Validation & Docs:** `class-validator`, `class-transformer`, OpenAPI / Swagger (`@nestjs/swagger`)
+- **Testing:** Jest + Supertest (интеграционные E2E-тесты)
 
-## Project setup
+---
 
+## Быстрый старт
+
+### 1. Установка зависимостей
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
-
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+### 2. Настройка окружения
+Создайте файл `.env` в корне проекта:
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/city_events?schema=public"
+JWT_SECRET="super_secret_key_change_me"
+JWT_EXPIRES="1h"
+PORT=3000
 ```
 
-## Run tests
-
+### 3. Миграции, генерация Prisma Client и Seed-данные
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npx prisma migrate dev --name init
+npx prisma generate
+npx ts-node src/prisma/seed.ts
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+### 4. Запуск приложения
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# Режим разработки
+npm run start:dev
+
+# Production-сборка
+npm run build
+npm run start:prod
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+После запуска интерактивная документация **OpenAPI (Swagger)** доступна по адресу:  
+`http://localhost:3000/docs` (JSON-спецификация: `http://localhost:3000/docs-json`).
 
-## Resources
+---
 
-Check out a few resources that may come in handy when working with NestJS:
+## Архитектура проекта
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Проект разделён на 4 доменных модуля без избыточных абстракций:
 
-## Support
+- **`Auth`** — регистрация, вход, выпуск JWT access token, глобальные `AuthGuard` и `RolesGuard`.
+- **`Events`** — публичный поиск с динамической сборкой Prisma-запросов, управление черновиками организатора, команды публикации и модераторского скрытия.
+- **`Venues`** — управление площадками проведения событий (название, адрес, город).
+- **`Catalog`** — справочник категорий событий (`music`, `theater`, `cinema`, `kids`).
+- **`Common / Prisma`** — подключение к БД, middleware генерации `X-Request-Id` и глобальный `GlobalExceptionFilter`.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+## Архитектурные решения
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### 1. Почему выбрана Offset Pagination (`page` + `pageSize`)
+Для публичной выдачи `GET /events` используется классическая постраничная пагинация с параметрами `page` (по умолчанию `1`) и `pageSize` (по умолчанию `10`, жёстко ограничено `@Max(50)`).
 
-## License
+**Причины выбора:**
+- **UX городской афиши:** посетителю важна предсказуемая постраничная навигация (переход на конкретную страницу и отображение общего счётчика найденных событий `total`).
+- **Объём и селективность данных:** афиша одного города содержит ограниченное число актуальных записей (`status = published` и `endsAt >= now`). Составной индекс `@@index([status, startsAt])` позволяет PostgreSQL быстро выполнять выборку и подсчёт `count` без деградации производительности.
+- **Произвольная сортировка:** клиент может переключать сортировку между датой (`startsAt`) и ценой (`price`), где offset pagination работает прозрачно без усложнения составных курсоров.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### 2. Модель ролей и владения ресурсом
+В системе предусмотрены 3 уровня доступа:
+
+| Роль | Описание и права |
+| :--- | :--- |
+| **Публичный посетитель** (без токена) | Читает справочники (`/categories`, `/venues`), ищет актуальные события (`GET /events`) и просматривает карточки только в статусе `published` (`GET /events/:id`). Черновики и скрытые записи недоступны (`404`). |
+| **`organizer`** | Создаёт карточки в статусе `draft`, просматривает все свои карточки (`GET /events/my`), редактирует (`PATCH /events/:id`) и публикует (`POST /events/:id/publish`) **только собственные** события. Попытка изменить чужую карточку возвращает `403 Forbidden`. |
+| **`moderator`** | Просматривает опубликованные события и переводит нарушающие правила карточки в статус `hidden` с обязательным указанием причины (`POST /events/:id/hide`). |
+
+Разграничение ролей реализовано декларативно через `@Roles(...)` и `RolesGuard`, а проверка владения (`event.ownerId === user.sub`) инкапсулирована внутри `EventsService`.
+
+### 3. Конечный автомат состояний (`EventStatus`)
+Статус карточки оформлен в виде enum (`draft`, `published`, `hidden`) и **не может быть изменён произвольным `PATCH`-запросом**. Переходы выполняются только через явные командные эндпоинты:
+
+```text
+  [Создание] ──► draft ──(POST /events/:id/publish)──► published ──(POST /events/:id/hide)──► hidden
+```
+
+- **`draft` → `published` (`POST /events/:id/publish`):** разрешён только владельцу при условии, что заполнены все обязательные поля (`description`, `startsAt`, `endsAt`, `price`, `ageRating`, `city`, `venueId`, хотя бы 1 категория), дата начала строго меньше даты окончания, событие ещё не завершилось, а указанная площадка существует.
+- **`published` → `hidden` (`POST /events/:id/hide`):** разрешён только пользователю с ролью `moderator` при передаче непустой причины (`reason`).
+- **Защита от некорректных переходов:** повторная публикация, публикация скрытой карточки или попытка скрыть черновик отклоняются со статусом **`409 Conflict`**.
+- **Защита временной шкалы:** после наступления `startsAt` событие запрещено переносить в прошлое.
+
+---
+
+## Единый формат ошибок
+
+Все исключения перехватываются `GlobalExceptionFilter` и возвращаются в унифицированном формате с трассировкой запроса (`X-Request-Id`):
+
+```json
+{
+  "code": "FORBIDDEN",
+  "message": "Вы не являетесь владельцем этого события",
+  "details": null,
+  "requestId": "c7b2e9a4-3f1d-4c8b-9a2e-1d4f6a8b0c2e"
+}
+```
+
+| HTTP-статус | Код ошибки | Когда возникает |
+| :--- | :--- | :--- |
+| **`400`** | `VALIDATION_ERROR` / `INCOMPLETE_EVENT` | Неверные фильтры, неизвестное поле `sortBy`, `minPrice > maxPrice`, неполный черновик при публикации |
+| **`401`** | `UNAUTHORIZED` | Отсутствующий, повреждённый или просроченный JWT token |
+| **`403`** | `FORBIDDEN` | Недостаточная роль (например, `organizer` вызывает `/hide`) или попытка изменить чужую карточку |
+| **`404`** | `NOT_FOUND` | Несуществующий ID или попытка публичного доступа к `draft` / `hidden` карточке |
+| **`409`** | `STATE_CONFLICT` / `USER_ALREADY_EXISTS` | Недопустимый переход статуса события или регистрация на занятый email |
+
+---
+
+## Тестовые данные (Seed)
+
+После запуска `npx ts-node src/prisma/seed.ts` в базе создаются:
+
+- **Пользователи** (пароль для всех: `12345678`):
+  - `org1@city.local` — роль `organizer`
+  - `org2@city.local` — роль `organizer`
+  - `mod@city.local` — роль `moderator`
+- **Категории:** `music` (Музыка), `theater` (Театр), `cinema` (Кино), `kids` (Детям).
+- **Площадки:** «Арт-пространство „Севкабель“», «Дом Кино».
+- **События:**
+  - Актуальные `published` события (платные и бесплатные) для проверки фильтров.
+  - Черновик (`draft`) — не попадает в `GET /events`.
+  - Скрытое модератором (`hidden`) — не попадает в `GET /events`.
+  - Прошедшее `published` событие — отсекается фильтром актуальности (`endsAt >= now`).
+
+---
+
+## Запуск тестов
+
+```bash
+# Интеграционные E2E-тесты (вход, владение, публикация, модерация, поиск)
+npm run test:e2e
+```
