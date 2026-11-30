@@ -1,4 +1,4 @@
-import { PrismaClient, Role, EventStatus } from "@prisma/client";
+import { Role, PrismaClient, EventStatus } from "@prisma/client";
 import * as bcrypt from 'bcrypt'
 
 const prisma = new PrismaClient()
@@ -21,8 +21,7 @@ async function main() {
     await prisma.user.upsert({
         where: { email: 'mod@city.local' },
         update: {},
-        create: { email: 'mod@city.local', passwdHash, role: Role.mod    await prisma.event.create({
-erator },
+        create: { email: 'mod@city.local', passwdHash, role: Role.moderator} 
     });
 
     const [music, theater, cinema, kids] = await Promise.all([

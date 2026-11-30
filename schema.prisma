@@ -1,5 +1,6 @@
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
+  output   = "./generated/prisma"
 }
 
 datasource db {
@@ -8,7 +9,7 @@ datasource db {
 }
 
 enum Role {
-    orginizer
+    organizer
     moderator
 }
 
@@ -22,7 +23,7 @@ model User {
     id  Int     @id @default(autoincrement())
     email   String  @unique
     passwdHash  String
-    role    Role    @default(orginizer)
+    role    Role    @default(organizer)
     events  Event[]
     createdAt   DateTime    @default(now())
 }

@@ -4,7 +4,7 @@ import { Public } from 'src/auth/decorators/public.decorators';
 import { ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { Roles } from 'src/auth/decorators/roles.decorators';
 import { CreateVenueDto } from './dto/create-venue-dto';
-import Role from '@prisma/client'
+import { Role } from '@prisma/client'
 
 @Controller('venues')
 export class VenuesController {

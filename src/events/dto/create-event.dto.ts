@@ -53,7 +53,7 @@ export class CreateEventDto {
   @IsInt()
   venueId?: number;
 
-  @ApiPropertyOptional({ example:, type: [Number] })
+  @ApiPropertyOptional({ type: [Number] })
   @IsOptional()
   @IsArray()
   @ArrayUnique()
