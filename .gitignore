@@ -35,5 +35,5 @@ dist/
 build/
 out/
 
-migrations
-generated
+migrations/
+generated/
