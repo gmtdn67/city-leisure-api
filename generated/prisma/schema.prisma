@@ -20,12 +20,13 @@ enum EventStatus {
 }
 
 model User {
-  id         Int      @id @default(autoincrement())
-  email      String   @unique
-  passwdHash String
-  role       Role     @default(organizer)
-  events     Event[]
-  createdAt  DateTime @default(now())
+  id               Int      @id @default(autoincrement())
+  email            String   @unique
+  passwdHash       String
+  refreshTokenHash String?
+  role             Role     @default(organizer)
+  events           Event[]
+  createdAt        DateTime @default(now())
 }
 
 model Venue {

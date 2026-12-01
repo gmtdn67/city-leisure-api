@@ -1,10 +1,16 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Role } from '../../generated/prisma';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class AuthService {
@@ -33,7 +39,9 @@ export class AuthService {
       },
     });
 
-    return this.issueAccessToken(user.id, user.email, user.role);
+    const tokens = await this.issueTokens(user.id, user.email, user.role);
+    await this.saveRefreshTokenHash(user.id, tokens.refreshToken);
+    return tokens;
   }
 
   async login(dto: LoginDto) {
@@ -42,19 +50,82 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(dto.password, user.passwdHash))) {
       throw new UnauthorizedException('Неверный email или пароль');
     }
-    return this.issueAccessToken(user.id, user.email, user.role);
+
+    const tokens = await this.issueTokens(user.id, user.email, user.role);
+    await this.saveRefreshTokenHash(user.id, tokens.refreshToken);
+    return tokens;
   }
 
-  private async issueAccessToken(
+  async refresh(refreshToken: string) {
+    let payload: { sub: number; email: string; role: Role; type?: string };
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException('Невалидный или просроченный refresh token');
+    }
+
+    if (payload.type && payload.type !== 'refresh') {
+      throw new UnauthorizedException('Неверный тип токена');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user || !user.refreshTokenHash) {
+      throw new ForbiddenException('Refresh token отозван или пользователь не найден');
+    }
+
+    const isTokenValid = await bcrypt.compare(refreshToken, user.refreshTokenHash);
+    if (!isTokenValid) {
+      throw new ForbiddenException('Refresh token уже использован или недействителен');
+    }
+
+    const tokens = await this.issueTokens(user.id, user.email, user.role);
+    await this.saveRefreshTokenHash(user.id, tokens.refreshToken);
+    return tokens;
+  }
+
+
+  async logout(userId: number) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { refreshTokenHash: null },
+    });
+    return { success: true };
+  }
+
+  private async issueTokens(
     sub: number,
     email: string,
     role: Role,
-  ): Promise<{ accessToken: string }> {
-    const payload = { sub, email, role };
-    const accessToken = await this.jwtService.signAsync(payload, {
-      secret: this.config.getOrThrow<string>('JWT_SECRET'),
-      expiresIn: (this.config.get<string>('JWT_EXPIRES') || '1h') as JwtSignOptions['expiresIn'],
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(
+        { sub, email, role, type: 'access', jti: randomUUID() },
+        {
+          secret: this.config.getOrThrow<string>('JWT_SECRET'),
+          expiresIn: (this.config.get<string>('JWT_EXPIRES') ||
+            '15m') as JwtSignOptions['expiresIn'],
+        },
+      ),
+      this.jwtService.signAsync(
+        { sub, email, role, type: 'refresh', jti: randomUUID() },
+        {
+          secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
+          expiresIn: (this.config.get<string>('JWT_REFRESH_EXPIRES') ||
+            '7d') as JwtSignOptions['expiresIn'],
+        },
+      ),
+    ]);
+
+    return { accessToken, refreshToken };
+  }
+
+  private async saveRefreshTokenHash(userId: number, refreshToken: string) {
+    const hash = await bcrypt.hash(refreshToken, 10);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { refreshTokenHash: hash },
     });
-    return { accessToken };
   }
 }

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
 import { Role } from "@prisma/client"
 
 export class RegisterDto {
@@ -26,4 +26,11 @@ export class LoginDto {
   @ApiProperty({ example: 'secret123' })
   @IsString()
   password: string;
+}
+
+export class RefreshTokenDto {
+  @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'})
+  @IsString()
+  @IsNotEmpty()
+  refreshToken: string;
 }

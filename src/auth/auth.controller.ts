@@ -16,7 +16,7 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import type { JwtUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorators';
-import { LoginDto, RegisterDto } from './dto/auth.dto';
+import { LoginDto, RefreshTokenDto, RegisterDto } from './dto/auth.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -55,6 +55,25 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Обновление пары токенов по refreshToken (ротация)' })
+  @ApiResponse({ status: 200, description: 'Новая пара accessToken и refreshToken' })
+  @ApiResponse({ status: 401, description: 'Просроченный или невалидный refreshToken' })
+  @ApiResponse({ status: 403, description: 'Токен уже использован или отозван' })
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refresh(dto.refreshToken);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Выход из системы и отзыв refreshToken в БД' })
+  logout(@CurrentUser() user: JwtUser) {
+    return this.authService.logout(user.sub);
+  }
+  
   @Get('me')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Получить профиль текущего авторизованного пользователя' })

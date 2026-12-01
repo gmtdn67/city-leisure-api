@@ -125,6 +125,7 @@ exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
   passwdHash: 'passwdHash',
+  refreshTokenHash: 'refreshTokenHash',
   role: 'role',
   createdAt: 'createdAt'
 };

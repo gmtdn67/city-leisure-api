@@ -32,11 +32,17 @@ export class AuthGuard implements CanActivate {
     }
 
     try {
-      request['user'] = await this.jwtService.verifyAsync(token, {
+      const payload = await this.jwtService.verifyAsync(token, {
         secret: this.config.getOrThrow<string>('JWT_SECRET'),
       });
+
+      if (payload.type && payload.type !== 'access') {
+        throw new UnauthorizedException('Неверный тип токена');
+      }
+
+      request['user'] = payload;
     } catch {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Невалидный или просроченный токен');
     }
 
     return true;
