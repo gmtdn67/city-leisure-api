@@ -1,4 +1,4 @@
-import { Role, PrismaClient, EventStatus } from "../../generated/prisma";
+import { Role, PrismaClient, EventStatus } from "@prisma/client";
 import * as bcrypt from 'bcrypt'
 
 const prisma = new PrismaClient()
